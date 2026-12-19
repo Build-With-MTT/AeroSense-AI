@@ -1,0 +1,30 @@
+{
+  "rows": 30767,
+  "duplicates": 0,
+  "missing_or_invalid": {
+    "geonameid": 0,
+    "city": 0,
+    "province": 0,
+    "latitude": 0,
+    "longitude": 0,
+    "population": 0,
+    "date": 0,
+    "pm25": 0,
+    "temperature": 0,
+    "humidity": 0,
+    "wind_speed": 0,
+    "rain": 0
+  },
+  "invalid": {
+    "pm25": 0,
+    "latitude": 0,
+    "longitude": 0,
+    "humidity": 0,
+    "rain": 0,
+    "wind_speed": 0,
+    "temperature": 0
+  },
+  "usable": 30767,
+  "locations": 11,
+  "absent_city_days": 1034
+}
