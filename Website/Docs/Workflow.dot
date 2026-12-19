@@ -1,0 +1,19 @@
+digraph flow {
+ graph[bgcolor="white",rankdir=TB,nodesep=.42,ranksep=.31,pad=.04];
+ node[shape=box,style="rounded,filled",color="#cce2de",fontname="Arial",fontsize=14,fontcolor="#103348",fillcolor="#eaf6f4",margin="0.19,0.11"]
+ edge[fontname="Arial",fontsize=12,color="#317574",arrowsize=.67]
+ a[label="Matched PM2.5 and weather CSV\n11 locations, 30,767 observations",fillcolor="#103348",fontcolor=white]
+ b[label="Parse dates, remove duplicates, check ranges\nRebuild each city's daily calendar"]
+ c[label="Seven consecutive readings\nand a measured target?",shape=diamond,style=filled,fillcolor="#fff3df"]
+ d[label="Exclude incomplete windows\nKeep gaps visible in the archive"]
+ e[label="Split by target date\nTrain, validate, then test"]
+ f[label="Fit Linear Regression and XGBoost\nUse weather up to the forecast origin"]
+ g[label="Score 3,520 test pairs against persistence\nExport predictions and metrics"]
+ h[label="Save weights and trees\nin models.json"]
+ i[label="Website forecast\nRecent history and model weights"]
+ j[label="Power BI import\nArchive, tests and dated outlooks"]
+ k[label="Training period only\nCity and season quartiles"]
+ l[label="Flag extremes for review\nKeep the readings"]
+ a->b;b->c;c->d[label=" No"];c->e[label=" Yes"];e->f;f->g;f->h;h->i;g->j;b->k;k->l;l->j;i->j[label=" Snapshot",style=dashed,constraint=false]
+ {rank=same;d;c;k} {rank=same;h;g;l} {rank=same;i;j}
+}
