@@ -1,69 +1,73 @@
-# AeroSense AI 
+# AeroSense AI
 
-Predict next-day PM2.5 and identify unusual observations across 11 sites in Punjab and Islamabad. This is a tabular time-series regression project. The image-classification workflow is a separate CCA option.
+AeroSense AI forecasts next-day PM2.5 concentrations and flags unusual air quality readings across 11 locations in Punjab and Islamabad, Pakistan. The dashboard combines historical observations, weather forecasts and model predictions so users can compare local conditions over time.
 
-• [Power BI](PowerBI/AeroSense-AI.pbix) • [Screenshots](PowerBI/) • [Workflow](Website/Docs/Workflow.png)  • [Sources](Website/study/CREDITS.md)
+**[Open live dashboard](https://aerosense-ai-production.up.railway.app/)** · [Air & weather forecast](https://aerosense-ai-production.up.railway.app/#forecast) · [Power BI dashboard](PowerBI/AeroSense-AI.pbix) · [Analysis workflow](Website/Docs/Workflow.png)
 
-## Run from AeroSense-AI in PowerShell
+## Historical data
 
-The saved models run with standard Python 3.10 or later. Run one server at a time. Stop it with Ctrl+C. The online forecast depends on external providers.
+| Coverage | Daily readings | Mean PM2.5 | Flagged readings |
+|---|---:|---:|---:|
+| Oct 2018 – Aug 2026 | 30,767 | 72.86 µg/m³ | 653 |
+
+The analysis compares each reading with the typical range for its location and season. It uses the 1.5 × IQR rule with quartiles calculated from training data. Flagged readings remain in the archive for review.
+
+## Explore the dashboard
+
+- **City insights and air map** — Compare PM2.5 trends across locations and explore seasonal patterns for a selected date range.
+- **Forecasts** — View hourly weather, air quality and smog risk. The daily outlook shows peak smog risk and the number of high-risk hours when sufficient data is available.
+- **Anomalies** — Inspect flagged readings alongside each location’s seasonal thresholds.
+- **Models and reports** — Compare predicted and observed PM2.5 values, review forecast errors and export results.
+
+Hourly forecasts use [Open-Meteo](https://open-meteo.com/) and [CAMS](https://atmosphere.copernicus.eu/) data. The smog index combines PM2.5, visibility, humidity and wind speed on a 0–100 scale. The score is a risk indicator without a calibrated probability. Smog coverage can be shorter than the weather outlook because it requires both air quality and weather forecasts.
+
+## Next-day PM2.5 prediction
+
+The models use seven consecutive days of observations to predict the following day’s PM2.5 concentration. A missing day breaks the input window. The data is split chronologically for training, validation and testing.
+
+Both models were evaluated on the same **3,520 test cases** from 25 June 2025 to 30 August 2026. The persistence baseline uses the latest observed PM2.5 value as the next day’s forecast.
+
+| Method | MAE (µg/m³) ↓ | RMSE (µg/m³) ↓ | R² ↑ |
+|---|---:|---:|---:|
+| Persistence baseline | 16.64 | 23.31 | 0.547 |
+| Linear Regression | 15.57 | 20.31 | 0.657 |
+| **XGBoost + Weather** | **15.38** | **20.17** | **0.661** |
+
+XGBoost + Weather reduced mean absolute error by **7.5%** compared with persistence. These [test results](Website/study/metrics.csv) measure next-day PM2.5 prediction only.
+
+## Run locally
+
+Use Python 3.10 or later. The dashboard runs with the Python standard library and the saved models included in the repository. Live forecasts require internet access.
+
+From the repository root, run the following commands in PowerShell.
 
 ```powershell
 python -B Website/check.py
 python -B Website/app.py
 ```
 
-In City insights select Attock City, 1 January through 31 December 2025. Expect 353 observations, 12 gaps and 19 seasonal flags. Use Models to compare forecasts. [Page guide](Website/README.md).
+The first command verifies the saved predictions. The second starts the dashboard at [localhost:8000](http://127.0.0.1:8000/) by default. Press `Ctrl+C` to stop the server.
 
-## Reproduce the experiment
+## Reproduce the analysis
 
-Use a fresh Python 3.12 environment for these training pins. The app alone needs no pip installation. From the repository root on Windows run
+To retrain the models, use Python 3.12 and install the training dependencies in a virtual environment.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r Website/requirements.txt
-.\.venv\Scripts\python.exe -B Website/study/train.py --step
+.\.venv\Scripts\python.exe -B Website/study/train.py
 ```
 
-Press Enter at each stage. Omit --step to run all stages. In an existing Jupyter environment with these dependencies, open the notebook from Website/study and run the cells in order. Both routes regenerate Website/study/results. Preserve that folder separately if you wish to compare experiments.
+The training pipeline writes experimental outputs to `Website/study/results/`. The deployed dashboard uses the saved model and metrics in `Website/study/`.
 
-To use the experimental model and its matching scores after training or with the included outputs, run
+## Repository guide
 
-```powershell
-python -B Website/check.py --tuned
-python -B Website/app.py --tuned
-```
+| Path | Contents |
+|---|---|
+| [Website/app.py](Website/app.py) | Python web server and dashboard API |
+| [Website/site/](Website/site/) | Dashboard interface, weather integration and smog calculations |
+| [Website/study/](Website/study/) | Historical data, analysis scripts, model training and evaluation |
+| [PowerBI/](PowerBI/) | Power BI dashboard and previews |
+| [Dockerfile](Dockerfile) | Container configuration for Railway deployment |
 
-## Eight stages and proposed review responsibilities
-
-| Stage | Python files under Website/study | What to verify |
-|---|---|---|
-| 1 • Talal 235154 | data_cleaning.py | Inspect the supplied local CSV. Check nulls, duplicate keys, numeric bounds and dates. There are 30,767 rows, zero exact duplicates and 1,034 absent city-days. A gap has no row. |
-| 2 • Talal and Anas | split_data.py, anomalies.py | Split by target date. Learn city and season quartiles from training dates only. Retain 653 flagged readings for review. |
-| 3 • Anas 235169 | statistics_eda.py | Compare mean, median, variance, standard deviation, seasons, monthly means and paired Pearson correlations. Winter 82.30 versus summer 59.75 µg/m³. Rain r = −0.222 is an association. |
-| 4 • Atif 235140 | features.py | Require seven consecutive days. Use numeric coordinates and calendar features. XGBoost uses sine/cosine cycles and last observed weather. City names are labels and never enter the predictors. |
-| 5 • Atif | model_training.py | Fit StandardScaler on training inputs only. Convert linear weights back to original units for the website. Tree splits use unscaled values. |
-| 6 • Atif | model_training.py | Compare 35, 70 and 105 trees using validation MAE. Keep depth 5 and learning rate 0.07 fixed. |
-| 7 • Talal and Atif | prediction.py, evaluation.py, backtest.py | Check next-day errors and 15-day recursion. Each future step uses earlier predictions and fixed origin weather. Compare identical test cases with persistence. |
-| 8 • Anas | powerbi_export.py | Check 10,560 long-form rows, three methods × 3,520 cases. Export residuals and filters. |
-
-train.py coordinates the modules and checks the original snapshot. Fixed schema and range rules do not learn statistics. No missing targets are imputed. A missing day breaks the seven-day window. Full-history EDA never supplies fitted model parameters. A rolling next-day test may use yesterday’s observed reading. It does not use the target observation as an input.
-
-## Experiment addendum to the supplied report
-
-Train on 16,412 eligible targets through 18 April 2024. Validate on 3,520 from 19 April 2024 through 24 June 2025. Test on 3,520 from 25 June 2025 through 30 August 2026. These are the existing project partitions. The test period was previously reported, so this rerun is a reproducibility exercise.
-
-| Configuration | Validation MAE | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|
-| Persistence | 20.596 | 16.639 | 23.312 | 0.547 |
-| Linear Regression | 18.363 | 15.568 | 20.309 | 0.657 |
-| XGBoost + Weather, original 105 trees | 18.760 | 15.384 | 20.169 | 0.661 |
-| XGBoost + Weather, tuned 70 trees | 18.675 | 15.393 | 20.158 | 0.662 |
-
-Validation selected 70 trees within the XGBoost family. Linear regression had the lower validation MAE across families. The tuning experiment did not improve test MAE over 105 trees. Keep the original study/models.json, metrics.csv and predictions.csv together for the supplied PBIX, report, slides and default website. The separate results folder contains the tuned trio. Do not mix their scores. The 10% column is the share within a tolerance, not classification accuracy.
-
-## Power BI 
-
-The original PBIX is a saved snapshot. New CSVs do not update it automatically. In a separate blank Power BI Desktop report use Get data → Text/CSV to load Website/study/results/testing.csv and metrics.csv. Set date to Date, geonameid to whole number, and values to decimal. Filter testing by one model, plot date against average pm25 and predicted values, and create a card for average absolute_error. For XGBoost the card should show 15.39. Filter metrics to test and the same model. Avoid joining metrics to every observation. For historical analysis use archive.csv alone, with city and season filters. Save under a different name.
-
-
+[Data sources and dependencies](Website/study/CREDITS.md)
