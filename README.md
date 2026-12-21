@@ -2,7 +2,7 @@
 
 Predict next-day PM2.5 and identify unusual observations across 11 sites in Punjab and Islamabad. This is a tabular time-series regression project. The image-classification workflow is a separate CCA option.
 
-[Report](Website/Docs/AeroSense-Report.pdf) • [Slides](Website/Docs/AeroSense-Presentation.pptx) • [Power BI](PowerBI/AeroSense-AI.pbix) • [Screenshots](PowerBI/) • [Workflow](Website/Docs/Workflow.png) • [Lab notebook](Website/study/AeroSense-Lab.ipynb) • [Sources](Website/study/CREDITS.md)
+• [Power BI](PowerBI/AeroSense-AI.pbix) • [Screenshots](PowerBI/) • [Workflow](Website/Docs/Workflow.png)  • [Sources](Website/study/CREDITS.md)
 
 ## Run from AeroSense-AI in PowerShell
 
